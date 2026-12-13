@@ -1,0 +1,33 @@
+import express from 'express';
+import cors from 'cors';
+import swaggerUi from 'swagger-ui-express';
+import YAML from 'yamljs';
+import path from 'path';
+import { config } from './config';
+import { redis } from './lib/redis';
+import { requireAuth } from './middleware/auth';
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.get('/health', async (_req, res) => {
+  try {
+    await redis.ping();
+    res.json({ status: 'ok', service: 'game-service' });
+  } catch {
+    res.status(503).json({ status: 'error', redis: 'unreachable' });
+  }
+});
+
+const swaggerDoc = YAML.load(path.join(__dirname, '../openapi.yaml'));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
+
+// Temporary test route to verify Stage 1 auth
+app.get('/api/games/me', requireAuth, (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.listen(config.port, () => {
+  console.log(`game-service listening on port ${config.port}`);
+});

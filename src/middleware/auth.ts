@@ -11,6 +11,13 @@ export interface AuthUser {
   username?: string;
 }
 
+class ForbiddenError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ForbiddenError';
+  }
+}
+
 declare global {
   namespace Express {
     interface Request {
@@ -28,9 +35,14 @@ export async function verifyKeycloakToken(token: string): Promise<AuthUser> {
   const realmAccess = payload.realm_access as { roles?: string[] } | undefined;
   const roles = realmAccess?.roles ?? [];
 
+ if (!userId) {
+    throw new Error('Token missing subject (sub)');
+  }
+
   const isAllowed = roles.some((role) => ALLOWED_ROLES.includes(role));
-  if (!userId || !isAllowed) {
-    throw new Error('User does not have an allowed role');
+  
+  if (!isAllowed) {
+    throw new ForbiddenError('User does not have an allowed role');
   }
 
   return {
@@ -60,7 +72,12 @@ export async function requireAuth(
   try {
     req.user = await verifyKeycloakToken(token);
     next();
-  } catch {
+  } catch (error) {
+    console.error('Auth error:', error);
+    if (error instanceof ForbiddenError) {
+      res.status(403).json({ error: error.message });
+    return;
+  }
     res.status(401).json({ error: 'Invalid or unauthorized token' });
   }
 }

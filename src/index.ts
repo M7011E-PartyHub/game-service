@@ -11,11 +11,16 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get('/health', async (_req, res) => {
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'game-service' });
+});
+
+app.get('/ready', async (_req, res) => {
   try {
     await redis.ping();
     res.json({ status: 'ok', service: 'game-service' });
-  } catch {
+  } catch (err) {
+    console.error('Readiness check failed:', err);
     res.status(503).json({ status: 'error', redis: 'unreachable' });
   }
 });

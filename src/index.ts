@@ -8,6 +8,8 @@ import { config } from './config';
 import { redis } from './lib/redis';
 import { requireAuth } from './middleware/auth';
 import { setupSocketServer } from './ws/socket';
+import { registerEngine } from './engine/registry';
+import { TriviaEngine } from './engine/triviaEngine';
 
 const app = express();
 app.use(cors());
@@ -34,6 +36,8 @@ app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDoc));
 app.get('/api/games/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
+
+registerEngine(new TriviaEngine());
 
 const httpServer = http.createServer(app);
 setupSocketServer(httpServer);

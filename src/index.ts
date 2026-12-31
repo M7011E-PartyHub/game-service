@@ -1,3 +1,4 @@
+import http from 'http';
 import express from 'express';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
@@ -6,6 +7,9 @@ import path from 'path';
 import { config } from './config';
 import { redis } from './lib/redis';
 import { requireAuth } from './middleware/auth';
+import { setupSocketServer } from './ws/socket';
+import { registerEngine } from './engine/registry';
+import { TriviaEngine } from './engine/trivia/triviaEngine';
 
 const app = express();
 app.use(cors());
@@ -33,6 +37,11 @@ app.get('/api/games/me', requireAuth, (req, res) => {
   res.json({ user: req.user });
 });
 
-app.listen(config.port, () => {
+registerEngine(new TriviaEngine());
+
+const httpServer = http.createServer(app);
+setupSocketServer(httpServer);
+
+httpServer.listen(config.port, () => {
   console.log(`game-service listening on port ${config.port}`);
 });

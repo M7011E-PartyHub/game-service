@@ -9,7 +9,7 @@ import { redis } from './lib/redis';
 import { requireAuth } from './middleware/auth';
 import { setupSocketServer } from './ws/socket';
 import { registerEngine } from './engine/registry';
-import { TriviaEngine } from './engine/triviaEngine';
+import { TriviaEngine } from './engine/trivia/triviaEngine';
 
 const app = express();
 app.use(cors());
